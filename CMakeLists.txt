@@ -6,10 +6,10 @@ add_executable(my_prog main.f90 statevec.f90 gate.f90)
 
 # Debug flags
 target_compile_options(my_prog PRIVATE
-    $<$<CONFIG:Debug>:-g -O0 -fcheck=all -fbacktrace -pg>
+    $<$<CONFIG:Debug>:-g -O0 -fcheck=all -fbacktrace -pg -fno-range-check -fsanitize=address>
 )
 target_link_options(my_prog PRIVATE
-    $<$<CONFIG:Debug>:-pg>
+    $<$<CONFIG:Debug>:-pg -fsanitize=address>
 )
 
 # Release flags

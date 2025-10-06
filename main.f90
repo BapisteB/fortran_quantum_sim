@@ -1,14 +1,25 @@
 program test_hashmap
     use m_statevec
     use m_gate
+    use stdlib_hashmaps, only: chaining_hashmap_type, open_hashmap_type
+    use stdlib_hashmap_wrappers, only: fnv_1a_hasher, key_type, set, get
+    use iso_fortran_env, only: int32
+    use stdlib_version, only: stdlib_version_string
     !implicit none
 
     integer :: i
     type(t_statevec) :: stv
-    integer, dimension(:), allocatable :: tgt_1, tgt_2
     type(t_base_gate) :: XBaseGate, YBaseGate, HBaseGate, CNOTBaseGate
 
     logical :: compiled_with_openmp = .false.
+    type(key_type) :: k
+    integer(int32), allocatable :: ikey(:)
+
+    class(*), allocatable :: any_value
+    complex :: value
+    logical :: found
+    type(key_type), allocatable :: keys(:)
+
 
     !$ compiled_with_openmp = .true.
 
@@ -37,31 +48,39 @@ program test_hashmap
         cmplx(0, 0), cmplx(0, 0), cmplx(1, 0), cmplx(0, 0)], &
         [4, 4]))
 
-    allocate(stv%amplitudes(2 ** 2))
-
-    allocate(tgt_1(1))
-    allocate(tgt_2(2))
-    tgt_1(1) = 0
-    tgt_2(1) = 0
-    tgt_2(2) = 1
-
-    do i = 1, 10000000
-        call add_gate(stv, t_gate(tgt_1, HBaseGate))
+    do i = 0, 12
+        call add_gate(stv, t_gate((/i/), HBaseGate))
     end do
-    !call add_gate(stv, t_gate(tgt_2, CNOTBaseGate))
-    print *, stv%last_gate_placed
 
-    stv%amplitudes(1) = cmplx(1, 0)
-    do i = 1, size(stv%amplitudes)
-        print *, i - 1, stv%amplitudes(i)
-    end do
+    !call add_gate(stv, t_gate((/31/), HBaseGate))
+
+    allocate(stv%amplitudes_map)
+    call stv%amplitudes_map%init(hasher=fnv_1a_hasher)
+    call set(k, (/0/))
+    call stv%amplitudes_map%map_entry(k, cmplx(1, 0))
 
     call compute_stv(stv)
 
-    do i = 1, size(stv%amplitudes)
-        print *, i - 1, stv%amplitudes(i)
+    call stv%amplitudes_map%get_all_keys(keys)
+    print *, 'Final statevector:', size(keys)
+    do i = 1, size(keys)
+        call stv%amplitudes_map%get_other_data(keys(i), any_value, found)
+        if (found) then
+            select type(any_value)
+                type is (complex)
+                    value = any_value
+                class default
+            end select
+            call get(keys(i), ikey)
+            !print '(B32.32)', ikey
+            !print *, keys(i)%value, i
+            !print *, 'Amplitude :', value
+        end if
     end do
 
+    print *, stdlib_version_string
+    deallocate(ikey)
+    deallocate(stv%amplitudes_map)
+    deallocate(keys)
 
 end program test_hashmap
-
