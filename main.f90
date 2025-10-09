@@ -9,7 +9,6 @@ program test_hashmap
 
     integer :: i
     type(t_statevec) :: stv
-    type(t_base_gate) :: XBaseGate, YBaseGate, HBaseGate, CNOTBaseGate
 
     logical :: compiled_with_openmp = .false.
     type(key_type) :: k
@@ -20,39 +19,26 @@ program test_hashmap
     logical :: found
     type(key_type), allocatable :: keys(:)
 
+    print *, stdlib_version_string
 
+    ! Get all gates (mandatory)
+    call init_gates()
+
+    ! Check if openMP was used
     !$ compiled_with_openmp = .true.
-
     if (compiled_with_openmp) then 
         write(*,*) 'OpenMP used...'
     else
         write(*,*) 'Openmp not used...'
     end if
 
-    XBaseGate = make_gate("X", &
-        reshape([cmplx(0, 0), cmplx(1, 0), &
-        cmplx(1, 0), cmplx(0, 0)], [2, 2]))
 
-    YBaseGate = make_gate("Y", &
-        reshape([cmplx(0, 0), cmplx(0, -1), &
-        cmplx(0, 1), cmplx(0, 0)], [2, 2]))
-
-    HBaseGate = make_gate("H", &
-        reshape([cmplx(inv_sqrt2, 0), cmplx(inv_sqrt2, 0), &
-        cmplx(inv_sqrt2, 0), cmplx(-inv_sqrt2, 0)], [2,2]))
-
-    CNOTBaseGate = make_gate("CNOT", &
-        reshape([cmplx(1, 0), cmplx(0, 0), cmplx(0, 0), cmplx(0, 0), &
-        cmplx(0, 0), cmplx(1, 0), cmplx(0, 0), cmplx(0, 0), &
-        cmplx(0, 0), cmplx(0, 0), cmplx(0, 0), cmplx(1, 0), &
-        cmplx(0, 0), cmplx(0, 0), cmplx(1, 0), cmplx(0, 0)], &
-        [4, 4]))
-
-    do i = 0, 12
-        call add_gate(stv, t_gate((/i/), HBaseGate))
+    do i = 0, 9
+        call add_gate(stv, t_gate((/0/), H))
     end do
+    !call add_gate(stv, t_gate((/0/), H))
+    !call add_gate(stv, t_gate((/0, 2/), CNOT))
 
-    !call add_gate(stv, t_gate((/31/), HBaseGate))
 
     allocate(stv%amplitudes_map)
     call stv%amplitudes_map%init(hasher=fnv_1a_hasher)
@@ -72,13 +58,11 @@ program test_hashmap
                 class default
             end select
             call get(keys(i), ikey)
-            !print '(B32.32)', ikey
+            print '(B32.32)', ikey
             !print *, keys(i)%value, i
-            !print *, 'Amplitude :', value
+            print *, 'Amplitude :', value
         end if
     end do
-
-    print *, stdlib_version_string
     deallocate(ikey)
     deallocate(stv%amplitudes_map)
     deallocate(keys)
